@@ -1,5 +1,5 @@
 /* =============================================================
-   Mad City / McMurdo — config.js
+   Flagstaff / McMurdo — config.js
    Everything you're likely to want to tweak lives here.
    ============================================================= */
 
@@ -14,7 +14,8 @@ const CONFIG = {
 };
 
 // ─── The two sides (left, right) ─────────────────────────────
-// source:      'ssec' (SSEC Metobs API) or 'mcm' (MCM LTER logger proxy)
+// source:      'nws' (NWS api.weather.gov), 'ssec' (SSEC Metobs API) or
+//              'mcm' (MCM LTER logger proxy)
 // fields:      where to find air temperature (°C), wind speed (m/s), wind
 //              direction (° from) and incoming solar radiation (W/m²) in that source
 // lat:         latitude, for the day length shown under solar radiation
@@ -24,19 +25,17 @@ const CONFIG = {
 // refresh:     how often to ask for new data (see dueAt() in app.js)
 const SITES = [
   {
-    key: 'madison',
-    name: 'Madison',
-    place: 'Wisconsin, USA',
-    detail: 'AOSS Tower, UW–Madison',
-    source: 'ssec',
-    url: 'https://metobs.ssec.wisc.edu/api/data.json',
-    symbols: { temp: 'aoss.tower.air_temp', wind: 'aoss.tower.wind_speed', dir: 'aoss.tower.wind_direction', solar: 'aoss.tower.solar_flux' },
-    lat: 43.0707,               // for day length
-    interval: '5m',
-    timeZone: 'America/Chicago',
-    freshHours: 2,
-    // Live data: new 5-minute averages appear continuously.
-    refresh: { everyMinutes: 5 },
+    key: 'flagstaff',
+    name: 'Flagstaff',
+    place: 'Arizona, USA',
+    detail: 'NWS station KFLG, Flagstaff Pulliam Airport',
+    source: 'nws',
+    url: 'https://api.weather.gov/stations/KFLG/observations',
+    lat: 35.1440,               // for day length (not shown without a solar tile)
+    timeZone: 'America/Phoenix',
+    freshHours: 3,
+    // Airport observations arrive about hourly; check every 10 minutes.
+    refresh: { everyMinutes: 10 },
   },
   {
     key: 'boym',
@@ -66,6 +65,5 @@ const TILES = [
   // feelsLike: show the wind chill in a box under the reading.
   { id: 'temp', label: 'Air Temperature', unit: '°F', alt: '°C', digits: 1, minSpan: 4, mark: { value: 32, label: 'freezing' }, feelsLike: true },
   { id: 'wind', label: 'Wind Speed', unit: 'mph', alt: 'm/s', digits: 1, minSpan: 5 },
-  // dayLength: show today's sunrise-to-sunset hours under the reading.
-  { id: 'solar', label: 'Solar Radiation', unit: 'W/m²', digits: 0, minSpan: 50, dayLength: true },
+  // No solar radiation tile: the Flagstaff NWS station doesn't measure it.
 ];

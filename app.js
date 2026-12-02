@@ -1,8 +1,7 @@
 /* =============================================================
-   Mad City / McMurdo — app.js
-   Madison (SSEC AOSS Tower) on the left, Lake Bonney (MCM LTER
-   BOYM) on the right: air temperature with wind chill, wind speed,
-   and solar radiation with day length.
+   Flagstaff / McMurdo — app.js
+   Flagstaff (NWS KFLG) on the left, Lake Bonney (MCM LTER BOYM) on
+   the right: air temperature with wind chill and wind speed.
    No dependencies. Add ?demo to the URL for synthetic data.
    ============================================================= */
 
@@ -130,7 +129,7 @@ function dayLengthText(lat, d) {
 }
 
 // ─── When to ask a site for data again ────────────────────────
-// SSEC is live, so it's refreshed every `everyMinutes`. The MCM logger uploads
+// NWS/SSEC are live, so they're refreshed every `everyMinutes`. The MCM logger uploads
 // every `updateHours`: after a good fetch there's nothing new until about then
 // (+ `graceMinutes`) after the newest observation; if late, ask every
 // `lateMinutes`. Stale data → every `noDataHours`; no answer → `errorMinutes`.
@@ -185,6 +184,34 @@ async function loadSsec(site) {
   })).filter(r => r.time);
 }
 
+// NWS API (api.weather.gov): GeoJSON, newest first, ISO timestamps with offset.
+// Each value carries its unit: temperature °C, wind speed km/h, direction °.
+async function loadNws(site) {
+  const start = new Date(Date.now() - (CONFIG.trendHours + 1) * HOUR).toISOString().replace(/\.\d+Z$/, 'Z');
+  const res = await fetchWithTimeout(`${site.url}?start=${encodeURIComponent(start)}`);
+  const json = await res.json();
+  if (!Array.isArray(json.features)) throw new Error(json.detail || json.title || 'bad response');
+  const val = q => {
+    const v = q ? num(q.value) : null;
+    if (v == null) return null;
+    return /km_h-1$/.test(q.unitCode || '') ? v / 3.6 : v;      // wind to m/s
+  };
+  const seen = new Set();
+  const rows = [];
+  for (const f of json.features) {
+    const p = f.properties || {};
+    const time = parseTime(p.timestamp, 'Z');
+    if (!time || seen.has(+time)) continue;
+    const temp = val(p.temperature), wind = val(p.windSpeed);
+    // About a quarter of KFLG reports have temperature but no wind yet; skip
+    // them, or "feels like" would fall back to the air temperature.
+    if (temp == null || wind == null) continue;
+    seen.add(+time);
+    rows.push({ time, temp, wind, dir: val(p.windDirection), solar: null });
+  }
+  return rows;
+}
+
 // MCM logger proxy: CSV, newest row first, trimmed to ?hours= back from the newest row.
 async function loadMcm(site) {
   const res = await fetchWithTimeout(`${site.url}?hours=${CONFIG.trendHours}`);
@@ -215,14 +242,15 @@ async function fetchSite(site) {
   try {
     let rows;
     if (DEMO) { await sleep(150); rows = demoRows(site); }
-    else rows = site.source === 'ssec' ? await loadSsec(site) : await loadMcm(site);
+    else rows = site.source === 'nws' ? await loadNws(site)
+      : site.source === 'ssec' ? await loadSsec(site) : await loadMcm(site);
     rows.sort((a, b) => a.time - b.time);
     for (const r of rows) r.chill = windChill(r.temp, r.wind == null ? null : r.wind * 3.6);
     store.set(site.key, { rows, latest: rows.length ? rows[rows.length - 1].time : null, error: null, checkedAt });
   } catch (e) {
     const prev = store.get(site.key);
     store.set(site.key, { rows: prev ? prev.rows : [], latest: prev ? prev.latest : null, error: e.message, checkedAt });
-    console.warn(`[mad-city-mcmurdo] ${site.key}: ${e.message}`);
+    console.warn(`[flagstaff-mcmurdo] ${site.key}: ${e.message}`);
   } finally {
     inFlight.delete(site.key);
   }
@@ -452,8 +480,8 @@ function vsHtml() {
   return `It feels <strong class="vs-diff vs-${word}">${fmt(absF, 0)}°F (${fmt(absC, 0)}°C) ${word}</strong> at ${escapeHtml(b.name)} than in ${escapeHtml(a.name)} ${when}`;
 }
 
-// Colour each side by how cold it feels: colder side blue, warmer side red.
-// Within 1 °F (or missing data) keep the defaults: left red, right blue.
+// Colour each side by how cold it feels: colder side glacier teal, warmer side
+// NAU blue. Within 1 °F (or missing data) keep the defaults: left NAU blue, right teal.
 function tones() {
   const [a, b] = SITES.map(s => summarize(s, CHILL));
   if (a && b && a.value != null && b.value != null && Math.abs(a.value - b.value) >= 1) {
@@ -496,15 +524,15 @@ async function refresh() {
 
 // ─── Demo data ────────────────────────────────────────────────
 function demoRows(site) {
-  const madison = site.source === 'ssec';
-  const step = (madison ? 5 : 15) * MIN;
-  const end = Math.floor((Date.now() - (madison ? 4 * MIN : 3.4 * HOUR)) / step) * step;
+  const home = site.source !== 'mcm';
+  const step = (home ? 60 : 15) * MIN;
+  const end = Math.floor((Date.now() - (home ? 20 * MIN : 3.4 * HOUR)) / step) * step;
   const rows = [];
   for (let t = end - CONFIG.trendHours * HOUR; t <= end; t += step) {
-    const day = Math.sin(((t / HOUR) % 24 - (madison ? 12 : 1)) / 24 * 2 * Math.PI);
+    const day = Math.sin(((t / HOUR) % 24 - (home ? 12 : 1)) / 24 * 2 * Math.PI);
     const n = (Math.sin(t / 7e5) + Math.sin(t / 2.3e6)) * 0.5;
-    rows.push(madison
-      ? { time: new Date(t), temp: 1 + 4 * day + n, wind: Math.max(0, 5 + 2 * n), dir: (290 + 30 * n + 360) % 360, solar: Math.max(0, 450 * day + 20 * n) }
+    rows.push(home
+      ? { time: new Date(t), temp: 2 + 7 * day + n, wind: Math.max(0, 5 + 2 * n), dir: (290 + 30 * n + 360) % 360, solar: Math.max(0, 450 * day + 20 * n) }
       : { time: new Date(t), temp: -6 + 3 * day + n, wind: Math.max(0, 4 + 3 * n), dir: (60 + 40 * n + 360) % 360, solar: 350 + 250 * day + 20 * n });
   }
   return rows;

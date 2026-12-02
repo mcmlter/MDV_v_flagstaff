@@ -1,7 +1,7 @@
 {
-  "name": "Mad City / McMurdo",
-  "short_name": "Mad/McMurdo",
-  "description": "Current weather in Madison, Wisconsin, side by side with Lake Bonney in Antarctica's McMurdo Dry Valleys.",
+  "name": "Flagstaff / McMurdo",
+  "short_name": "Flag/McMurdo",
+  "description": "Current weather in Flagstaff, Arizona, side by side with Lake Bonney in Antarctica's McMurdo Dry Valleys.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

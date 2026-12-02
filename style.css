@@ -1,5 +1,5 @@
 /* =============================================================
-   Mad City / McMurdo — style.css
+   Flagstaff / McMurdo — style.css
    Light theme, WordPress 2024 compatible, no external fonts.
 
    Scaling: every size is in rem, and the root font-size is fluid
@@ -21,11 +21,11 @@
   --accent-light: #eff6ff;
   --warm: #c92a2a;
 
-  /* Side colours: whichever side feels colder is blue, the other red */
-  --red: #b7121f;
-  --red-line: #d4676f;
-  --blue: #2563eb;
-  --blue-line: #6b9bd1;
+  /* Side colours: the warmer side is NAU True Blue, the colder glacier teal */
+  --red: #003466;          /* NAU True Blue (name kept for the warm side) */
+  --red-line: #5b7fa6;
+  --blue: #0e7490;         /* glacier teal (cold side) */
+  --blue-line: #5fb3c6;
   --gold: #b8860b;
   --gold-line: #d4a43c;
 
@@ -144,7 +144,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   align-items: baseline;
 }
 
-/* Region outline (Wisconsin / Antarctica) left of the name, in the side's colour */
+/* Region outline (Arizona / Antarctica) left of the name, in the side's colour */
 .side-outline {
   grid-area: map;
   align-self: center;
@@ -281,7 +281,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
 .wind-deg { font-size: 0.79rem; font-family: var(--mono); color: var(--text-muted); }
 
 /* Wind chill: "Feels like" box under the air temperature, solid in the
-   side's colour (blue for the colder side, red for the warmer). */
+   side's colour (teal for the colder side, NAU blue for the warmer). */
 .feels-like {
   display: inline-flex;
   align-items: baseline;
@@ -452,7 +452,7 @@ body:not(.embedded) .spark-wrap { max-height: none; }
   #cc-footer { flex-direction: column; align-items: flex-start; }
 }
 
-/* Very small phones: one column, all of Madison then all of Lake Bonney. */
+/* Very small phones: one column, all of Flagstaff then all of Lake Bonney. */
 @media (max-width: 360px) {
   .sides { grid-template-columns: minmax(0, 1fr); }
   body:not(.embedded) .sides { grid-template-rows: none; }
